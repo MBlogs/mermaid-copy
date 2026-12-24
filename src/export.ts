@@ -1,8 +1,43 @@
 import { Notice } from "obsidian";
 
+// Themes style diagrams from outside the SVG, so an exported copy must carry its
+// own appearance. Covers paint, plus text layout so labels wrap as they do live.
+const THEMED_PROPERTIES = [
+  "color", "background-color", "opacity",
+  "fill", "fill-opacity",
+  "stroke", "stroke-opacity", "stroke-width", "stroke-dasharray", "stroke-linecap", "stroke-linejoin",
+  "font-family", "font-size", "font-style", "font-weight",
+  "line-height", "letter-spacing", "word-spacing", "white-space",
+  "text-align", "text-anchor", "text-decoration", "text-transform",
+];
+
+type StyledElement = SVGElement | HTMLElement;
+
+function freezeAppearance(source: SVGSVGElement, copy: SVGSVGElement): void {
+  const sources = [source, ...Array.from(source.querySelectorAll<StyledElement>("*"))];
+  const copies = [copy, ...Array.from(copy.querySelectorAll<StyledElement>("*"))];
+
+  sources.forEach((element, i) => {
+    const computed = getComputedStyle(element);
+    for (const property of THEMED_PROPERTIES) {
+      // "important" so the diagram's embedded stylesheet can't override the final value.
+      copies[i].style.setProperty(property, computed.getPropertyValue(property), "important");
+    }
+  });
+
+  // Dark themes often invert a wrapper around the diagram rather than the diagram itself.
+  const filters: string[] = [];
+  for (let el: Element | null = source; el; el = el.parentElement) {
+    const { filter } = getComputedStyle(el);
+    if (filter && filter !== "none") filters.push(filter);
+  }
+  if (filters.length) copy.style.setProperty("filter", filters.join(" "), "important");
+}
+
 export function extractSvgString(svg: SVGSVGElement): string {
   const clone = svg.cloneNode(true) as SVGSVGElement;
   clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  freezeAppearance(svg, clone);
 
   if (!clone.getAttribute("width") || !clone.getAttribute("height")) {
     const bbox = svg.getBBox();
