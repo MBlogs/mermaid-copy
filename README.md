@@ -9,7 +9,8 @@ An Obsidian plugin that adds a copy button to rendered Mermaid diagrams in Live 
 - One-click copy of any Mermaid diagram
 - Copy as **PNG** (image) or **SVG** (markup) — configurable in settings
 - Button appears next to the existing edit button on each diagram
-- Transparent PNG background preserves theme colors
+- Copies match your theme: colors, dark mode and (for PNG) fonts
+- PNGs include your note's background color, so they stay readable anywhere you paste them
 
 ## Usage
 
