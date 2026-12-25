@@ -123,6 +123,20 @@ export function extractSvgString(svg: SVGSVGElement, fontCss = ""): string {
   return new XMLSerializer().serializeToString(clone);
 }
 
+const PNG_PADDING = 16;
+
+/** Fill the canvas with whatever shows behind the diagram, outermost layer first. */
+function paintBackground(ctx: CanvasRenderingContext2D, svg: SVGSVGElement): void {
+  const layers: string[] = [];
+  for (let el = svg.parentElement; el; el = el.parentElement) {
+    layers.unshift(getComputedStyle(el).backgroundColor);
+  }
+  for (const color of layers) {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  }
+}
+
 export async function svgToPngBlob(svg: SVGSVGElement, scale = 2): Promise<Blob> {
   const fontCss = await embedFonts(svg);
   const svgString = extractSvgString(svg, fontCss);
@@ -146,14 +160,16 @@ export async function svgToPngBlob(svg: SVGSVGElement, scale = 2): Promise<Blob>
   if (fontCss) await new Promise((resolve) => setTimeout(resolve, 100));
 
   const canvas = document.createElement("canvas");
-  canvas.width = width * scale;
-  canvas.height = height * scale;
+  canvas.width = (width + PNG_PADDING * 2) * scale;
+  canvas.height = (height + PNG_PADDING * 2) * scale;
 
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Failed to get canvas 2d context");
 
+  // Without a background, a dark theme's light text is unreadable on a white page.
+  paintBackground(ctx, svg);
   ctx.scale(scale, scale);
-  ctx.drawImage(img, 0, 0, width, height);
+  ctx.drawImage(img, PNG_PADDING, PNG_PADDING, width, height);
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(
