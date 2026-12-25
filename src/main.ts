@@ -5,10 +5,12 @@ type CopyFormat = "png" | "svg";
 
 interface MermaidCopySettings {
   copyFormat: CopyFormat;
+  transparentBackground: boolean;
 }
 
 const DEFAULT_SETTINGS: MermaidCopySettings = {
   copyFormat: "png",
+  transparentBackground: false,
 };
 
 export default class MermaidCopyPlugin extends Plugin {
@@ -86,7 +88,7 @@ export default class MermaidCopyPlugin extends Plugin {
         }
         const copyPromise = this.settings.copyFormat === "svg"
           ? copySvgToClipboard(svg)
-          : copyPngToClipboard(svg);
+          : copyPngToClipboard(svg, this.settings.transparentBackground);
         copyPromise.then(() => {
           setIcon(copyBtn, "check");
           const t = setTimeout(() => {
@@ -127,6 +129,18 @@ class MermaidCopySettingTab extends PluginSettingTab {
           .setValue(this.plugin.settings.copyFormat)
           .onChange((value) => {
             this.plugin.settings.copyFormat = value as CopyFormat;
+            void this.plugin.saveSettings();
+          })
+      );
+
+    new Setting(containerEl)
+      .setName("Transparent background")
+      .setDesc("Leave out the note's background color when copying as PNG. Text copied from a dark theme may be hard to read on a white page.")
+      .addToggle((toggle) =>
+        toggle
+          .setValue(this.plugin.settings.transparentBackground)
+          .onChange((value) => {
+            this.plugin.settings.transparentBackground = value;
             void this.plugin.saveSettings();
           })
       );

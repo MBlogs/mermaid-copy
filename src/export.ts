@@ -137,7 +137,7 @@ function paintBackground(ctx: CanvasRenderingContext2D, svg: SVGSVGElement): voi
   }
 }
 
-export async function svgToPngBlob(svg: SVGSVGElement, scale = 2): Promise<Blob> {
+export async function svgToPngBlob(svg: SVGSVGElement, transparent = false, scale = 2): Promise<Blob> {
   const fontCss = await embedFonts(svg);
   const svgString = extractSvgString(svg, fontCss);
 
@@ -159,17 +159,18 @@ export async function svgToPngBlob(svg: SVGSVGElement, scale = 2): Promise<Blob>
   // event to wait for. Drawing too early leaves the labels blank.
   if (fontCss) await new Promise((resolve) => setTimeout(resolve, 100));
 
+  const padding = transparent ? 0 : PNG_PADDING;
   const canvas = document.createElement("canvas");
-  canvas.width = (width + PNG_PADDING * 2) * scale;
-  canvas.height = (height + PNG_PADDING * 2) * scale;
+  canvas.width = (width + padding * 2) * scale;
+  canvas.height = (height + padding * 2) * scale;
 
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Failed to get canvas 2d context");
 
   // Without a background, a dark theme's light text is unreadable on a white page.
-  paintBackground(ctx, svg);
+  if (!transparent) paintBackground(ctx, svg);
   ctx.scale(scale, scale);
-  ctx.drawImage(img, PNG_PADDING, PNG_PADDING, width, height);
+  ctx.drawImage(img, padding, padding, width, height);
 
   return new Promise((resolve, reject) => {
     canvas.toBlob(
@@ -185,8 +186,8 @@ export async function copySvgToClipboard(svg: SVGSVGElement): Promise<void> {
   new Notice("SVG copied to clipboard");
 }
 
-export async function copyPngToClipboard(svg: SVGSVGElement): Promise<void> {
-  const blob = await svgToPngBlob(svg);
+export async function copyPngToClipboard(svg: SVGSVGElement, transparent: boolean): Promise<void> {
+  const blob = await svgToPngBlob(svg, transparent);
 
   if (typeof ClipboardItem === "undefined" || !navigator.clipboard.write) {
     new Notice("PNG copy is not supported on this device — try SVG format in settings");
